@@ -593,7 +593,7 @@ vmcheckflags(pagetable_t pagetable, uint64 va, uint64 len, int flags)
 
   for(uint64 a = start; a <= end; a += PGSIZE){
     pte_t *pte = walk(pagetable, a, 0);
-    if((*pte & (pte_t)flags) != 0) return -1;
+    if((*pte & (pte_t)flags) != 0) return 1;
   }
   return 0;
 }

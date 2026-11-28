@@ -24,14 +24,12 @@ main(int argc, char *argv[])
   printf("Pagetable at startup\n");
   pgprint();
 
-  // Выделяем массив в куче на 3 страницы (12 КБ)
   int heap_size = 3 * PGSIZE;
   char *heap_arr = sbrk(heap_size);
   if (heap_arr == (char*)-1) {
     printf("sbrk failed\n");
     exit(1);
   }
-  // Первичная инициализация, чтобы страницы гарантированно были в памяти
   heap_arr[0] = 1;
   heap_arr[PGSIZE] = 2;
   heap_arr[2 * PGSIZE] = 3;
@@ -39,7 +37,6 @@ main(int argc, char *argv[])
   printf("\nPagetable after heap allocation\n");
   pgprint();
 
-  // Снимаем A и D у глобальной переменной, стека и кучи
   printf("\nClearing A and D flags\n");
   if (pgclear(&global_var, sizeof(global_var), PTE_A | PTE_D) < 0)
     printf("pgclear global failed\n");
@@ -54,12 +51,10 @@ main(int argc, char *argv[])
   check_and_report("global_var", &global_var, sizeof(global_var));
   check_and_report("heap_arr[0..3pg]", heap_arr, heap_size);
 
-  // Чтение данных (должен выставиться только A)
   printf("\nAfter READING data\n");
   tmp += global_var;
   tmp += stack_var;
   tmp += stack_arr[10];
-  // Невыровненный доступ через границу 1-й и 2-й страниц кучи
   tmp += heap_arr[PGSIZE - 1];
   tmp += heap_arr[PGSIZE + 1];
 
@@ -68,7 +63,6 @@ main(int argc, char *argv[])
   check_and_report("heap page 0-1", heap_arr + PGSIZE - 4, 8);
   check_and_report("heap page 2", heap_arr + 2 * PGSIZE, 16);
 
-  // Изменение данных (должны выставиться A и D)
   printf("\nAfter WRITING data\n");
   global_var = 99;
   stack_var = 20;
@@ -79,18 +73,15 @@ main(int argc, char *argv[])
   check_and_report("global_var", &global_var, sizeof(global_var));
   check_and_report("heap page 2", heap_arr + 2 * PGSIZE, 16);
 
-  // Проверка обработки ошибок
   printf("\nError handling checks\n");
   printf("Invalid flags (0): %d (expect -1)\n", pgclear(heap_arr, 10, 0));
   printf("Invalid flags (PTE_R=2): %d (expect -1)\n", pgcheck(heap_arr, 10, 2));
   printf("Out-of-bounds VA: %d (expect -1)\n", pgcheck((void*)0x3ffffff000ULL, 16, PTE_A));
 
-  // Освобождение памяти в куче
   printf("\nPagetable after freeing heap\n");
   sbrk(-heap_size);
   pgprint();
 
-  // Используем tmp, чтобы компилятор не выкинул чтения
   printf("Done (tmp=%d)\n", tmp);
   exit(0);
 }
